@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complexity Theory — Asymptotic Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #2a3048;
+    --accent: #7ee8a2;
+    --accent2: #5b9cf6;
+    --accent3: #f7c59f;
+    --omega: #ff6b9d;
+    --theta: #c8a2f8;
+    --text: #e8ecf4;
+    --muted: #8892a8;
+    --danger: #ff6b6b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,15,20,0.92);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; gap: 0; height: 56px;
+  }
+  nav .brand {
+    font-family: var(--mono); font-size: .85rem; color: var(--accent);
+    margin-right: auto; letter-spacing: .05em;
+  }
+  nav a {
+    color: var(--muted); text-decoration: none; font-size: .8rem;
+    padding: .4rem .75rem; border-radius: 4px; transition: color .2s, background .2s;
+    white-space: nowrap;
+  }
+  nav a:hover { color: var(--text); background: var(--surface); }
+  nav a.active { color: var(--accent); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; text-align: center;
+    padding: 6rem 2rem 4rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset: 0; opacity: .06;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(126,232,162,.08) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:.4;transform:translate(-50%,-50%) scale(1)} 50%{opacity:.8;transform:translate(-50%,-50%) scale(1.1)} }
+  .hero-tag {
+    font-family: var(--mono); font-size: .75rem; color: var(--accent);
+    letter-spacing: .15em; text-transform: uppercase;
+    border: 1px solid rgba(126,232,162,.3); padding: .35rem .8rem;
+    border-radius: 20px; margin-bottom: 1.5rem;
+    display: inline-block; position: relative;
+  }
+  .hero h1 {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 800; line-height: 1.1;
+    letter-spacing: -.02em; position: relative;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    color: var(--muted); max-width: 520px; margin: 1.5rem auto 2.5rem;
+    font-size: 1.05rem;
+  }
+  .hero-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: .75rem 1.75rem; border-radius: 8px; font-family: var(--sans);
+    font-size: .9rem; font-weight: 600; cursor: pointer; border: none;
+    transition: all .2s; text-decoration: none; display: inline-flex;
+    align-items: center; gap: .5rem;
+  }
+  .btn-primary { background: var(--accent); color: #0d0f14; }
+  .btn-primary:hover { background: #9ef5b8; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(126,232,162,.3); }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+
+  /* ── SECTION ── */
+  section { padding: 5rem 2rem; max-width: 960px; margin: 0 auto; }
+  .section-label {
+    font-family: var(--mono); font-size: .72rem; color: var(--accent);
+    letter-spacing: .15em; text-transform: uppercase; margin-bottom: .75rem;
+  }
+  h2 {
+    font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800;
+    letter-spacing: -.02em; margin-bottom: 1.5rem;
+  }
+  h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: .75rem; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.75rem;
+    margin-bottom: 1.25rem;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .card:hover { border-color: rgba(126,232,162,.3); box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 1.25rem; }
+
+  /* ── NOTATION CARDS ── */
+  .notation-card {
+    border-radius: 12px; padding: 1.5rem;
+    border: 1px solid transparent;
+  }
+  .notation-card.big-o { background: rgba(126,232,162,.05); border-color: rgba(126,232,162,.2); }
+  .notation-card.omega { background: rgba(255,107,157,.05); border-color: rgba(255,107,157,.2); }
+  .notation-card.theta { background: rgba(200,162,248,.05); border-color: rgba(200,162,248,.2); }
+  .notation-card .symbol {
+    font-size: 2.5rem; font-family: var(--mono); font-weight: 700;
+    margin-bottom: .5rem;
+  }
+  .notation-card.big-o .symbol { color: var(--accent); }
+  .notation-card.omega .symbol { color: var(--omega); }
+  .notation-card.theta .symbol { color: var(--theta); }
+  .notation-card .meaning {
+    font-size: .8rem; font-family: var(--mono); color: var(--muted);
+    margin-bottom: .75rem; text-transform: uppercase; letter-spacing: .05em;
+  }
+  .notation-card .analogy {
+    display: inline-flex; align-items: center; gap: .4rem;
+    font-size: .8rem; color: var(--muted);
+    background: rgba(255,255,255,.04); padding: .3rem .6rem;
+    border-radius: 4px; margin-top: .5rem; font-family: var(--mono);
+  }
+
+  /* ── INTERACTIVE GRAPH ── */
+  .graph-container {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0;
+  }
+  .graph-controls {
+    display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem;
+    align-items: center;
+  }
+  .graph-controls label {
+    font-size: .8rem; color: var(--muted); font-family: var(--mono);
+  }
+  .toggle-btn {
+    padding: .35rem .8rem; border-radius: 6px; font-family: var(--mono);
+    font-size: .75rem; cursor: pointer; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); transition: all .2s;
+  }
+  .toggle-btn.active-o { border-color: var(--accent); color: var(--accent); background: rgba(126,232,162,.1); }
+  .toggle-btn.active-omega { border-color: var(--omega); color: var(--omega); background: rgba(255,107,157,.1); }
+  .toggle-btn.active-theta { border-color: var(--theta); color: var(--theta); background: rgba(200,162,248,.1); }
+  .toggle-btn.active-f { border-color: var(--accent2); color: var(--accent2); background: rgba(91,156,246,.1); }
+  canvas { width: 100%; border-radius: 8px; display: block; }
+
+  /* ── SLIDER ── */
+  .slider-group { margin: 1rem 0; }
+  .slider-group label {
+    display: flex; justify-content: space-between;
+    font-size: .8rem; color: var(--muted); font-family: var(--mono);
+    margin-bottom: .4rem;
+  }
+  input[type=range] {
+    width: 100%; accent-color: var(--accent);
+    background: transparent; height: 4px;
+  }
+
+  /* ── STEP-BY-STEP PROOF ── */
+  .proof-container { position: relative; }
+  .proof-step {
+    display: flex; gap: 1.25rem; opacity: 0; transform: translateY(12px);
+    transition: opacity .4s, transform .4s;
+    padding: 1rem 0; border-bottom: 1px solid var(--border);
+  }
+  .proof-step.visible { opacity: 1; transform: none; }
+  .proof-step:last-child { border-bottom: none; }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: .75rem; font-weight: 700;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    margin-top: 2px;
+  }
+  .step-num.done { background: rgba(126,232,162,.15); border-color: var(--accent); color: var(--accent); }
+  .step-content { flex: 1; }
+  .step-content p { color: var(--muted); font-size: .9rem; margin-top: .3rem; }
+  .proof-controls { display: flex; gap: .75rem; margin-top: 1.25rem; }
+
+  /* ── GROWTH HIERARCHY ── */
+  .growth-list { display: flex; flex-direction: column; gap: .4rem; margin: 1rem 0; }
+  .growth-item {
+    display: flex; align-items: center; gap: 1rem;
+    padding: .6rem 1rem; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    cursor: pointer; transition: all .2s;
+  }
+  .growth-item:hover { border-color: var(--accent); transform: translateX(4px); }
+  .growth-item .func { font-family: var(--mono); font-size: .85rem; flex: 1; }
+  .growth-item .bar-wrap { flex: 2; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .growth-item .bar { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .growth-item .label { font-size: .75rem; color: var(--muted); width: 80px; text-align: right; font-family: var(--mono); }
+
+  /* ── TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-family: var(--mono); }
+  th { background: var(--surface2); padding: .75rem 1rem; text-align: left; color: var(--accent); border: 1px solid var(--border); font-size: .75rem; letter-spacing: .05em; }
+  td { padding: .65rem 1rem; border: 1px solid var(--border); color: var(--muted); }
+  tr:hover td { background: var(--surface2); color: var(--text); }
+
+  /* ── EXAMPLE ACCORDION ── */
+  .example-block { margin-bottom: 1rem; }
+  .example-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.25rem; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; cursor: pointer; transition: all .2s;
+    user-select: none;
+  }
+  .example-header:hover { border-color: rgba(126,232,162,.3); }
+  .example-header.open { border-color: var(--accent); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .example-header h3 { font-size: 1rem; margin: 0; }
+  .example-header .tag {
+    font-size: .7rem; font-family: var(--mono); padding: .2rem .5rem;
+    border-radius: 4px; background: rgba(126,232,162,.12); color: var(--accent);
+  }
+  .chevron { transition: transform .3s; font-size: 1.1rem; color: var(--muted); }
+  .chevron.open { transform: rotate(180deg); }
+  .example-body {
+    max-height: 0; overflow: hidden; transition: max-height .4s ease, padding .3s;
+    background: var(--surface); border: 1px solid var(--border); border-top: none;
+    border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;
+  }
+  .example-body.open { max-height: 1000px; padding: 1.5rem; }
+  .math-step {
+    background: var(--surface2); border-radius: 8px; padding: 1rem 1.25rem;
+    margin: .6rem 0; border-left: 3px solid var(--accent2);
+  }
+  .math-step.conclusion { border-left-color: var(--accent); }
+  .math-step p { font-size: .85rem; color: var(--muted); margin-top: .25rem; }
+
+  /* ── QUIZ ── */
+  .quiz-section { padding: 5rem 2rem; background: var(--surface); }
+  .quiz-inner { max-width: 800px; margin: 0 auto; }
+  .quiz-progress-bar {
+    height: 4px; background: var(--border); border-radius: 2px; margin-bottom: 2rem; overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .4s ease; border-radius: 2px;
+  }
+  .question-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 2rem; display: none;
+  }
+  .question-card.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  .question-num {
+    font-family: var(--mono); font-size: .7rem; color: var(--muted);
+    margin-bottom: .75rem; letter-spacing: .1em;
+  }
+  .question-text {
+    font-size: 1.05rem; font-weight: 600; margin-bottom: 1.5rem; line-height: 1.6;
+  }
+  .options { display: flex; flex-direction: column; gap: .65rem; }
+  .option {
+    padding: .85rem 1.25rem; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface);
+    font-size: .9rem; transition: all .2s; display: flex; align-items: center; gap: .75rem;
+    font-family: var(--mono);
+  }
+  .option:hover:not(.locked) { border-color: var(--accent2); background: rgba(91,156,246,.07); }
+  .option.selected { border-color: var(--accent2); background: rgba(91,156,246,.1); }
+  .option.correct { border-color: var(--accent); background: rgba(126,232,162,.1); color: var(--accent); }
+  .option.incorrect { border-color: var(--danger); background: rgba(255,107,107,.1); color: var(--danger); }
+  .option .opt-letter {
+    width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem; flex-shrink: 0;
+  }
+  .feedback {
+    margin-top: 1rem; padding: .85rem 1.1rem; border-radius: 8px;
+    font-size: .88rem; display: none; line-height: 1.5;
+  }
+  .feedback.correct { background: rgba(126,232,162,.1); border: 1px solid rgba(126,232,162,.3); color: var(--accent); display: block; }
+  .feedback.incorrect { background: rgba(255,107,107,.1); border: 1px solid rgba(255,107,107,.3); color: var(--danger); display: block; }
+  .quiz-nav { display: flex; justify-content: space-between; margin-top: 1.5rem; align-items: center; }
+  .score-display {
+    font-family: var(--mono); font-size: .8rem; color: var(--muted);
+  }
+  .result-card {
+    text-align: center; padding: 3rem 2rem; display: none;
+  }
+  .result-card.show { display: block; animation: fadeIn .5s ease; }
+  .score-circle {
+    width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 1.5rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 4px solid var(--accent); background: rgba(126,232,162,.05);
+  }
+  .score-circle .score-num { font-size: 2.5rem; font-weight: 800; color: var(--accent); line-height: 1; }
+  .score-circle .score-label { font-size: .7rem; color: var(--muted); font-family: var(--mono); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0 auto; max-width: 960px;
+  }
+
+  /* ── TOOLTIP ── */
+  .tooltip-trigger { cursor: help; border-bottom: 1px dashed var(--muted); }
+
+  /* ── FORMULA HIGHLIGHT ── */
+  .formula-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0;
+    font-family: var(--mono); text-align: center; font-size: 1rem;
+    color: var(--text); overflow-x: auto;
+  }
+  .formula-box.big-o { border-left: 4px solid var(--accent); }
+  .formula-box.omega { border-left: 4px solid var(--omega); }
+  .formula-box.theta { border-left: 4px solid var(--theta); }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: rgba(91,156,246,.07); border: 1px solid rgba(91,156,246,.25);
+    border-radius: 10px; padding: 1.1rem 1.4rem; margin: 1rem 0;
+    font-size: .88rem; color: var(--text); line-height: 1.65;
+  }
+  .info-box .info-title { font-weight: 700; color: var(--accent2); margin-bottom: .3rem; }
+
+  /* ── PROPERTIES GRID ── */
+  .prop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 1rem; margin: 1rem 0; }
+  .prop-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.1rem; transition: all .2s;
+  }
+  .prop-card:hover { border-color: rgba(126,232,162,.3); transform: translateY(-2px); }
+  .prop-card .prop-title { font-size: .8rem; color: var(--muted); font-family: var(--mono); margin-bottom: .4rem; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* ── COMPARISON ── */
+  .compare-box {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin: 1rem 0;
+  }
+  .compare-item {
+    text-align: center; padding: 1.25rem .75rem;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .compare-item .ci-symbol { font-size: 1.8rem; font-family: var(--mono); font-weight: 700; }
+  .compare-item .ci-label { font-size: .75rem; color: var(--muted); margin-top: .3rem; font-family: var(--mono); }
+  .compare-item .ci-analogy { font-size: .8rem; color: var(--text); margin-top: .5rem; }
+  .compare-item.ci-o { border-color: rgba(126,232,162,.25); }
+  .compare-item.ci-o .ci-symbol { color: var(--accent); }
+  .compare-item.ci-omega { border-color: rgba(255,107,157,.25); }
+  .compare-item.ci-omega .ci-symbol { color: var(--omega); }
+  .compare-item.ci-theta { border-color: rgba(200,162,248,.25); }
+  .compare-item.ci-theta .ci-symbol { color: var(--theta); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:640px) {
+    nav a { display: none; }
+    nav a.mobile-show { display: block; }
+    .compare-box { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr; }
+    .compare-box { gap: .5rem; }
+  }
+
+  .highlight { color: var(--accent); }
+  .highlight-o { color: var(--omega); }
+  .highlight-t { color: var(--theta); }
+
+  /* Section anchors offset for fixed nav */
+  [id] { scroll-margin-top: 72px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="brand">// complexity_theory</div>
+  <a href="#intro">Intro</a>
+  <a href="#notation">Notation</a>
+  <a href="#viz">Visualizer</a>
+  <a href="#properties">Properties</a>
+  <a href="#examples">Examples</a>
+  <a href="#quiz">Practice</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero" id="top">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-tag">Discrete Mathematics · Lecture 6a &amp; 6b</div>
+  <h1>Asymptotic<br><span>Analysis</span></h1>
+  <p>Master Big-O, Omega, and Theta notation with interactive visualisations, step-by-step proofs, and 30 practice questions.</p>
+  <div class="hero-btns">
+    <a href="#intro" class="btn btn-primary">▶ Start Learning</a>
+    <a href="#quiz" class="btn btn-ghost">Jump to Quiz →</a>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 1 — WHY COMPLEXITY? -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section id="intro">
+  <div class="section-label">01 · Foundation</div>
+  <h2>Why Compare Algorithms?</h2>
+
+  <p style="color:var(--muted);margin-bottom:1.5rem">
+    Imagine you have two algorithms, A and B, each producing complexity functions f<sub>A</sub>(n) and f<sub>B</sub>(n). Which is better? The answer depends entirely on <em>how large n gets</em> — and that's exactly what asymptotic analysis studies.
+  </p>
+
+  <div class="card-grid" style="margin-bottom:1.5rem">
+    <div class="card">
+      <h3>📈 The Crossing Problem</h3>
+      <p style="color:var(--muted);font-size:.9rem">Sometimes algorithm B is faster for small inputs but becomes much worse as n grows. We need to know what happens <strong style="color:var(--text)">in the long run</strong>.</p>
+    </div>
+    <div class="card">
+      <h3>⚙️ Implementation Independence</h3>
+      <p style="color:var(--muted);font-size:.9rem">Processor speed, compiler optimisations, and hardware all affect raw timing. Asymptotic analysis looks past these constants at the <strong style="color:var(--text)">fundamental growth rate</strong>.</p>
+    </div>
+    <div class="card">
+      <h3>∞ Large n Assumption</h3>
+      <p style="color:var(--muted);font-size:.9rem">We ask: as n → ∞, does f(n)/g(n) go to <strong style="color:var(--accent)">0</strong>, <strong style="color:var(--accent2)">a finite constant</strong>, or <strong style="color:var(--omega)">infinity</strong>? That ratio classifies the relationship.</p>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <div class="info-title">Core Insight: The Ratio Test</div>
+    If f(n)/g(n) → 0: f grows <em>slower</em> → f = O(g)<br>
+    If f(n)/g(n) → ∞: f grows <em>faster</em> → f = Ω(g)<br>
+    If f(n)/g(n) → finite non-zero constant: <em>equivalent growth</em> → f = Θ(g)
+  </div>
+
+  <div class="card" style="margin-top:1.5rem">
+    <h3>🔬 Numerical Example: t(n) = 60n² + 5n + 1</h3>
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:1rem">Notice how the lower terms become irrelevant as n grows:</p>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>n</th><th>t(n) actual</th><th>60n² (lower bd)</th><th>66n² (upper bd)</th></tr>
+      <tr><td>10</td><td>6,051</td><td>6,000</td><td>6,600</td></tr>
+      <tr><td>100</td><td>600,501</td><td>600,000</td><td>660,000</td></tr>
+      <tr><td>1,000</td><td>60,005,001</td><td>60,000,000</td><td>66,000,000</td></tr>
+      <tr><td>10,000</td><td>6,000,050,001</td><td>6,000,000,000</td><td>6,600,000,000</td></tr>
+    </table>
+    </div>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:.75rem">As n grows, the 5n and +1 terms are completely swamped by 60n². So t(n) = Θ(n²).</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 2 — THE THREE NOTATIONS -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section id="notation">
+  <div class="section-label">02 · Core Notation</div>
+  <h2>Big-O, Omega &amp; Theta</h2>
+  <p style="color:var(--muted);margin-bottom:2rem">Think of these as analogies to the number relations ≤, ≥, and = but for the <em>rate of growth</em> of functions.</p>
+
+  <div class="compare-box">
+    <div class="compare-item ci-o">
+      <div class="ci-symbol">O</div>
+      <div class="ci-label">Big-Oh</div>
+      <div class="ci-analogy">f grows <strong>no faster than</strong> g</div>
+      <div style="color:var(--muted);font-size:.75rem;margin-top:.5rem;font-family:var(--mono)">analogous to ≤</div>
+    </div>
+    <div class="compare-item ci-omega">
+      <div class="ci-symbol">Ω</div>
+      <div class="ci-label">Omega</div>
+      <div class="ci-analogy">f grows <strong>at least as fast as</strong> g</div>
+      <div style="color:var(--muted);font-size:.75rem;margin-top:.5rem;font-family:var(--mono)">analogous to ≥</div>
+    </div>
+    <div class="compare-item ci-theta">
+      <div class="ci-symbol">Θ</div>
+      <div class="ci-label">Theta</div>
+      <div class="ci-analogy">f grows at <strong>approximately the same rate</strong> as g</div>
+      <div style="color:var(--muted);font-size:.75rem;margin-top:.5rem;font-family:var(--mono)">analogous to =</div>
+    </div>
+  </div>
+
+  <!-- BIG-O -->
+  <div class="notation-card big-o" style="margin-top:2rem;margin-bottom:1rem">
+    <div class="symbol">O(g)</div>
+    <div class="meaning">Upper Bound · "at most"</div>
+    <h3 style="margin-bottom:.5rem">Definition</h3>
+    <p style="color:var(--muted);font-size:.92rem">Let f and g be functions with domain {1, 2, 3, …}. We say <strong style="color:var(--text)">f(n) = O(g(n))</strong> — "f is of order at most g" — if there exists a positive constant C₁ such that:</p>
+    <div class="formula-box big-o" style="margin:.75rem 0">\(|f(n)| \leq C_1|g(n)|\) for all but finitely many positive integers \(n\)</div>
+    <p style="color:var(--muted);font-size:.85rem"><strong style="color:var(--accent)">Intuition:</strong> g(n) is an <em>upper envelope</em> on f(n) past some point n₀. f can never escape above C₁·g(n).</p>
+    <div class="analogy">📐 Like a speed limit — f(n) can go slower, but never faster than C₁·g(n)</div>
+  </div>
+
+  <!-- OMEGA -->
+  <div class="notation-card omega" style="margin-bottom:1rem">
+    <div class="symbol">Ω(g)</div>
+    <div class="meaning">Lower Bound · "at least"</div>
+    <h3 style="margin-bottom:.5rem">Definition</h3>
+    <p style="color:var(--muted);font-size:.92rem">We say <strong style="color:var(--text)">f(n) = Ω(g(n))</strong> — "f is of order at least g" — if there exists a positive constant C₁ such that:</p>
+    <div class="formula-box omega" style="margin:.75rem 0">\(|f(n)| \geq C_1|g(n)|\) for all but finitely many positive integers \(n\)</div>
+    <p style="color:var(--muted);font-size:.85rem"><strong style="color:var(--omega)">Intuition:</strong> g(n) is a <em>lower envelope</em>. No matter how large n gets, f(n) stays at or above C₁·g(n).</p>
+    <div class="analogy">📐 Like a minimum wage — f(n) always earns at least C₁·g(n)</div>
+  </div>
+
+  <!-- THETA -->
+  <div class="notation-card theta" style="margin-bottom:1rem">
+    <div class="symbol">Θ(g)</div>
+    <div class="meaning">Tight Bound · "exactly"</div>
+    <h3 style="margin-bottom:.5rem">Definition</h3>
+    <p style="color:var(--muted);font-size:.92rem">We say <strong style="color:var(--text)">f(n) = Θ(g(n))</strong> — "f is of order g" — if both f = O(g) AND f = Ω(g). That means there exist positive constants C₁ and C₂ such that:</p>
+    <div class="formula-box theta" style="margin:.75rem 0">\(C_1|g(n)| \leq |f(n)| \leq C_2|g(n)|\) for all but finitely many positive integers \(n\)</div>
+    <p style="color:var(--muted);font-size:.85rem"><strong style="color:var(--theta)">Intuition:</strong> f is <em>sandwiched</em> between two constant multiples of g. They grow at the same fundamental rate.</p>
+    <div class="analogy">📐 Like being the same height give-or-take a constant factor</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 3 — INTERACTIVE VISUALISER -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section id="viz">
+  <div class="section-label">03 · Interactive Visualiser</div>
+  <h2>See the Functions Grow</h2>
+  <p style="color:var(--muted);margin-bottom:1.5rem">Toggle which functions appear. Drag the slider to change n-range. Watch how the asymptotic relationships emerge.</p>
+
+  <div class="graph-container">
+    <div class="graph-controls">
+      <span style="font-size:.8rem;color:var(--muted);font-family:var(--mono)">Show:</span>
+      <button class="toggle-btn active-f" id="toggle-f" onclick="toggleLine('f')">f(n) = 60n²+5n+1</button>
+      <button class="toggle-btn active-o" id="toggle-o" onclick="toggleLine('o')">C₁·g = 66n²</button>
+      <button class="toggle-btn active-omega" id="toggle-omega" onclick="toggleLine('omega')">C₂·g = 60n²</button>
+      <button class="toggle-btn" id="toggle-log" onclick="toggleLine('log')">log₂(n)</button>
+      <button class="toggle-btn" id="toggle-lin" onclick="toggleLine('lin')">n</button>
+    </div>
+    <div class="slider-group">
+      <label><span>n-range</span><span id="nval">50</span></label>
+      <input type="range" id="nslider" min="20" max="200" value="50" oninput="updateN(this.value)">
+    </div>
+    <canvas id="mainGraph" height="360"></canvas>
+    <p style="font-size:.75rem;color:var(--muted);text-align:center;margin-top:.5rem;font-family:var(--mono)">Hover over the graph to read values · <span id="hover-val"></span></p>
+  </div>
+
+  <!-- Growth Hierarchy -->
+  <h3 style="margin-top:2rem;margin-bottom:1rem">Growth Rate Hierarchy (n = 100)</h3>
+  <p style="color:var(--muted);font-size:.88rem;margin-bottom:1rem">Click any row to highlight it on the graph above.</p>
+  <div class="growth-list" id="growth-list"></div>
+
+  <div class="info-box" style="margin-top:1.5rem">
+    <div class="info-title">Key Properties</div>
+    <strong style="color:var(--accent)">Polynomial dominates logarithms:</strong> Θ(n + log₂n) = Θ(n)<br>
+    <strong style="color:var(--accent2)">Highest term dominates polynomial:</strong> Θ(3n² + 1000n + 100000) = Θ(n²)<br>
+    <strong style="color:var(--omega)">Exponential dominates polynomial:</strong> Θ(2ⁿ + n⁵⁰) = Θ(2ⁿ)
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 4 — PROPERTIES -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section id="properties">
+  <div class="section-label">04 · Asymptotic Properties</div>
+  <h2>Useful Properties</h2>
+
+  <div class="prop-grid">
+    <div class="prop-card">
+      <div class="prop-title">Highest-Term Rule</div>
+      <div class="formula-box big-o" style="margin:.5rem 0;font-size:.85rem">\(\Theta(3n^2 + 1000n + 100000) = \Theta(n^2)\)</div>
+      <p style="color:var(--muted);font-size:.83rem">In a polynomial, only the <strong style="color:var(--text)">highest degree term</strong> matters asymptotically.</p>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Exponential beats Polynomial</div>
+      <div class="formula-box big-o" style="margin:.5rem 0;font-size:.85rem">\(\Theta(2^n + n^{50}) = \Theta(2^n)\)</div>
+      <p style="color:var(--muted);font-size:.83rem">Exponential functions grow <strong style="color:var(--text)">much faster</strong> than any polynomial, no matter how high the degree.</p>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Polynomial beats Logarithm</div>
+      <div class="formula-box big-o" style="margin:.5rem 0;font-size:.85rem">\(\Theta(n + \log^2 n) = \Theta(n)\)</div>
+      <p style="color:var(--muted);font-size:.83rem">Even n¹ grows <strong style="color:var(--text)">much faster</strong> than any log term. Log is vanishingly slow.</p>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Transitivity of Θ</div>
+      <div class="formula-box theta" style="margin:.5rem 0;font-size:.85rem">If \(f=\Theta(g)\) and \(g=\Theta(h)\) then \(f=\Theta(h)\)</div>
+      <p style="color:var(--muted);font-size:.83rem">Theta is <strong style="color:var(--text)">transitive</strong> — proven in Example 3 of Lecture 6b. Works exactly like equality of growth rates.</p>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Additivity of Θ</div>
+      <div class="formula-box theta" style="margin:.5rem 0;font-size:.85rem">If \(f=\Theta(h)\) and \(g=\Theta(h)\) then \(f+g+h=\Theta(h)\)</div>
+      <p style="color:var(--muted);font-size:.83rem">Adding functions of the <strong style="color:var(--text)">same order</strong> stays at that order — proven in Example 4 of Lecture 6b.</p>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Set Interpretation</div>
+      <div class="formula-box big-o" style="margin:.5rem 0;font-size:.85rem">\(O(n^2)\) = {all f : f \text{ grows} \leq n^2}</div>
+      <p style="color:var(--muted);font-size:.83rem">O(n²) is an <strong style="color:var(--text)">infinite set</strong> of functions: n, 2n+1, √n, n^1.5, 1, 10000, n·log(n), etc.</p>
+    </div>
+  </div>
+
+  <!-- Polynomial complexity theorem -->
+  <div class="card" style="margin-top:1.5rem">
+    <h3>📐 Theorem: Complexity of Polynomial Functions</h3>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem">Let p(n) = aₖnᵏ + aₖ₋₁nᵏ⁻¹ + ··· + a₁n + a₀ be a polynomial of degree k, where each aᵢ is nonnegative. Then:</p>
+    <div class="formula-box theta">\(a_k n^k + a_{k-1}n^{k-1} + \cdots + a_1 n + a_0 = \Theta(n^k)\)</div>
+
+    <div id="poly-proof">
+      <h3 style="margin-top:1.25rem;font-size:1rem">Proof — click to reveal step by step:</h3>
+      <div class="proof-container">
+        <div class="proof-step" id="ps1">
+          <div class="step-num" id="sn1">1</div>
+          <div class="step-content">
+            <strong>Define C = aₖ + aₖ₋₁ + ··· + a₁ + a₀</strong>
+            <p>Sum all coefficients. This will be our constant for the upper bound.</p>
+          </div>
+        </div>
+        <div class="proof-step" id="ps2">
+          <div class="step-num" id="sn2">2</div>
+          <div class="step-content">
+            <strong>Upper bound (Big-O part)</strong>
+            <p>Since each nⁱ ≤ nᵏ for i ≤ k and n ≥ 1, we get p(n) ≤ (aₖ + aₖ₋₁ + ··· + a₀)nᵏ = C·nᵏ. Therefore p(n) = O(nᵏ).</p>
+          </div>
+        </div>
+        <div class="proof-step" id="ps3">
+          <div class="step-num" id="sn3">3</div>
+          <div class="step-content">
+            <strong>Lower bound (Omega part)</strong>
+            <p>Since p(n) ≥ aₖnᵏ (because all other terms are ≥ 0), we have p(n) = Ω(nᵏ).</p>
+          </div>
+        </div>
+        <div class="proof-step" id="ps4">
+          <div class="step-num" id="sn4">4</div>
+          <div class="step-content">
+            <strong>Conclusion: Theta</strong>
+            <p>Since p(n) = O(nᵏ) AND p(n) = Ω(nᵏ), by the definition of Θ: p(n) = Θ(nᵏ). ∎</p>
+          </div>
+        </div>
+      </div>
+      <div class="proof-controls">
+        <button class="btn btn-ghost" onclick="revealNextStep()" id="reveal-btn" style="font-size:.85rem">Reveal Next Step →</button>
+        <button class="btn btn-ghost" onclick="resetProof()" style="font-size:.85rem">↺ Reset</button>
+        <span id="proof-status" style="font-size:.8rem;color:var(--muted);font-family:var(--mono);margin-left:.5rem"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 5 — WORKED EXAMPLES -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section id="examples">
+  <div class="section-label">05 · Worked Examples</div>
+  <h2>Step-by-Step Solutions</h2>
+  <p style="color:var(--muted);margin-bottom:1.5rem">All four examples from Lectures 6a and 6b, fully explained. Click each to expand.</p>
+
+  <!-- EXAMPLE 0 — warm-up -->
+  <div class="example-block">
+    <div class="example-header" onclick="toggleExample(this)">
+      <div>
+        <h3>Warm-up: Show 60n² + 5n + 1 = Θ(n²)</h3>
+        <p style="color:var(--muted);font-size:.83rem;margin-top:.2rem">The running example from Lecture 6a — ties together all three notations</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.75rem">
+        <span class="tag">Θ proof</span>
+        <span class="chevron">▼</span>
+      </div>
+    </div>
+    <div class="example-body">
+      <div class="math-step">
+        <strong>Let f(n) = 60n² + 5n + 1</strong>
+        <p>We want to show this is Θ(n²), which requires showing O(n²) and Ω(n²).</p>
+      </div>
+      <div class="math-step">
+        <strong>Step 1 — Big-O (upper bound)</strong>
+        <p>For n ≥ 1: 5n ≤ 5n² and 1 ≤ n². So:</p>
+        \[ f(n) \leq 60n^2 + 5n^2 + n^2 = 66n^2 \]
+        <p>Therefore f(n) = O(n²) with C₁ = 66.</p>
+      </div>
+      <div class="math-step">
+        <strong>Step 2 — Omega (lower bound)</strong>
+        <p>Since both 5n and 1 are ≥ 0:</p>
+        \[ f(n) = 60n^2 + 5n + 1 \geq 60n^2 \text{ for all } n \geq 1 \]
+        <p>Therefore f(n) = Ω(n²) with C₂ = 60.</p>
+      </div>
+      <div class="math-step conclusion">
+        <strong>Conclusion</strong>
+        <p>Since f(n) = O(n²) and f(n) = Ω(n²), by definition: <strong style="color:var(--accent)">f(n) = Θ(n²)</strong>. ∎</p>
+        <p style="margin-top:.4rem">The constants are C₁ = 60 (lower) and C₂ = 66 (upper), valid for all n ≥ 1.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAMPLE 1 -->
+  <div class="example-block">
+    <div class="example-header" onclick="toggleExample(this)">
+      <div>
+        <h3>Example 1: Show 1 + 2 + 3 + ··· + n = Θ(n²)</h3>
+        <p style="color:var(--muted);font-size:.83rem;margin-top:.2rem">The triangular number sum — uses the "drop first half" trick for the lower bound</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.75rem">
+        <span class="tag">Θ proof</span>
+        <span class="chevron">▼</span>
+      </div>
+    </div>
+    <div class="example-body">
+      <div class="math-step">
+        <strong>Step 1 — Upper bound O(n²): replace each term by n</strong>
+        \[ 1 + 2 + 3 + \cdots + n \leq \underbrace{n + n + \cdots + n}_{n \text{ terms}} = n^2 \]
+        <p>Therefore the sum = O(n²) with C = 1.</p>
+      </div>
+      <div class="math-step">
+        <strong>Step 2a — Lower bound attempt 1 (too weak)</strong>
+        <p>Replace every term by 1:</p>
+        \[ 1 + 2 + \cdots + n \geq 1 + 1 + \cdots + 1 = n \]
+        <p>This only gives Ω(n), not Ω(n²). We need a smarter argument!</p>
+      </div>
+      <div class="math-step">
+        <strong>Step 2b — Lower bound: drop the first half of terms</strong>
+        <p>Keep only terms from ⌈n/2⌉ to n (about n/2 terms, each ≥ n/2):</p>
+        \[ 1 + 2 + \cdots + n \geq \left\lceil\frac{n}{2}\right\rceil + \cdots + (n{-}1) + n \geq \left\lceil\frac{n}{2}\right\rceil \cdot \left\lceil\frac{n}{2}\right\rceil \geq \frac{n}{2} \cdot \frac{n}{2} = \frac{n^2}{4} \]
+        <p>Therefore the sum = Ω(n²) with C = 1/4.</p>
+      </div>
+      <div class="math-step conclusion">
+        <strong>Conclusion</strong>
+        <p>The sum is O(n²) and Ω(n²), therefore: <strong style="color:var(--accent)">1+2+3+···+n = Θ(n²)</strong> ∎</p>
+        <p style="margin-top:.4rem">💡 This is also written as n(n+1)/2 = Θ(n²), which confirms it directly.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAMPLE 2 -->
+  <div class="example-block">
+    <div class="example-header" onclick="toggleExample(this)">
+      <div>
+        <h3>Example 2: Show ∑ᵢ₌₁ⁿ iᵏ = Θ(nᵏ⁺¹)</h3>
+        <p style="color:var(--muted);font-size:.83rem;margin-top:.2rem">Generalisation of Example 1 — works for any positive integer power k</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.75rem">
+        <span class="tag">Θ proof</span>
+        <span class="chevron">▼</span>
+      </div>
+    </div>
+    <div class="example-body">
+      <div class="math-step">
+        <strong>Setup: Let k be a positive integer. Find the order of 1ᵏ + 2ᵏ + ··· + nᵏ</strong>
+        <p>This generalises Example 1 (where k=1 gives n(n+1)/2 = Θ(n²) = Θ(n^(1+1))).</p>
+      </div>
+      <div class="math-step">
+        <strong>Step 1 — Upper bound: replace each iᵏ by nᵏ</strong>
+        \[ 1^k + 2^k + \cdots + n^k \leq \underbrace{n^k + n^k + \cdots + n^k}_{n \text{ terms}} = n \cdot n^k = n^{k+1} \]
+        <p>Therefore the sum = O(n^(k+1)).</p>
+      </div>
+      <div class="math-step">
+        <strong>Step 2 — Lower bound: drop the first half, each remaining term ≥ (n/2)ᵏ</strong>
+        \[ 1^k + \cdots + n^k \geq \left\lceil\frac{n}{2}\right\rceil^k + \cdots + n^k \geq \left\lceil\frac{n+1}{2}\right\rceil \cdot \left\lceil\frac{n}{2}\right\rceil^k \geq \frac{n}{2} \cdot \left(\frac{n}{2}\right)^k = \frac{1}{2^{k+1}} n^{k+1} \]
+        <p>Therefore the sum = Ω(n^(k+1)) with C = 1/2^(k+1).</p>
+      </div>
+      <div class="math-step conclusion">
+        <strong>Conclusion</strong>
+        <p><strong style="color:var(--accent)">∑ᵢ₌₁ⁿ iᵏ = Θ(nᵏ⁺¹)</strong> for any positive integer k. ∎</p>
+        <p style="margin-top:.4rem">💡 Notice: summing n terms each of size ~nᵏ gives ~n^(k+1). The exponent goes up by 1!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAMPLE 3 — Transitivity -->
+  <div class="example-block">
+    <div class="example-header" onclick="toggleExample(this)">
+      <div>
+        <h3>Example 3: Prove Θ is Transitive</h3>
+        <p style="color:var(--muted);font-size:.83rem;margin-top:.2rem">If f=Θ(g) and g=Θ(h), show f=Θ(h) — algebraic chain-of-constants proof</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.75rem">
+        <span class="tag">Property proof</span>
+        <span class="chevron">▼</span>
+      </div>
+    </div>
+    <div class="example-body">
+      <div class="math-step">
+        <strong>Given: f(n) = Θ(g(n)) and g(n) = Θ(h(n))</strong>
+        <p>From f = Θ(g): ∃ constants c₁, c₂ with c₁|g(n)| ≤ |f(n)| ≤ c₂|g(n)| &nbsp;&nbsp;... (1)</p>
+        <p>From g = Θ(h): ∃ constants c₃, c₄ with c₃|h(n)| ≤ |g(n)| ≤ c₄|h(n)| &nbsp;&nbsp;... (2)</p>
+      </div>
+      <div class="math-step">
+        <strong>Combine the inequalities:</strong>
+        <p>Multiply (1) by the bounds from (2):</p>
+        \[ c_3 c_1 |h(n)| \leq c_1|g(n)| \leq |f(n)| \leq c_2|g(n)| \leq c_2 c_4 |h(n)| \]
+      </div>
+      <div class="math-step">
+        <strong>Define new constants:</strong>
+        \[ C_L = c_1 c_3,\quad C_U = c_2 c_4 \]
+        <p>Then: C_L |h(n)| ≤ |f(n)| ≤ C_U |h(n)| for all but finitely many n.</p>
+      </div>
+      <div class="math-step conclusion">
+        <strong>Conclusion</strong>
+        <p>By definition of Θ: <strong style="color:var(--accent)">f(n) = Θ(h(n))</strong> ∎</p>
+        <p style="margin-top:.4rem">The constants "chain multiply": if f is sandwiched around g, and g is sandwiched around h, then f is sandwiched around h.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAMPLE 4 — Additivity -->
+  <div class="example-block">
+    <div class="example-header" onclick="toggleExample(this)">
+      <div>
+        <h3>Example 4: Prove Θ is Additive</h3>
+        <p style="color:var(--muted);font-size:.83rem;margin-top:.2rem">If f=Θ(h) and g=Θ(h), show f+g+h=Θ(h) — adding functions of the same order</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:.75rem">
+        <span class="tag">Property proof</span>
+        <span class="chevron">▼</span>
+      </div>
+    </div>
+    <div class="example-body">
+      <div class="math-step">
+        <strong>Given: f(n) = Θ(h(n)) and g(n) = Θ(h(n)), and f,g,h are positive.</strong>
+        <p>From f = Θ(h): C₁|h(n)| ≤ |f(n)| ≤ C₂|h(n)|</p>
+        <p>From g = Θ(h): C₃|h(n)| ≤ |g(n)| ≤ C₄|h(n)|</p>
+        <p>We also accept (trivially) h = Θ(h): C₅|h(n)| ≤ |h(n)| ≤ C₆|h(n)|</p>
+      </div>
+      <div class="math-step">
+        <strong>Add all three inequalities:</strong>
+        \[ (C_1+C_3+C_5)|h(n)| \leq |f(n)|+|g(n)|+|h(n)| \leq (C_2+C_4+C_6)|h(n)| \]
+      </div>
+      <div class="math-step">
+        <strong>Since f, g, h are positive, |f+g+h| = |f|+|g|+|h|, so:</strong>
+        \[ C_7|h(n)| \leq |f(n)+g(n)+h(n)| \leq C_8|h(n)| \]
+        <p>where C₇ = C₁+C₃+C₅ and C₈ = C₂+C₄+C₆.</p>
+      </div>
+      <div class="math-step conclusion">
+        <strong>Conclusion</strong>
+        <p><strong style="color:var(--accent)">f(n) + g(n) + h(n) = Θ(h(n))</strong> ∎</p>
+        <p style="margin-top:.4rem">💡 This is why Θ(3n² + 1000n + 100000) = Θ(n²): each term is Θ(n²), and adding them stays Θ(n²).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 6 — QUIZ -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="quiz-section" id="quiz">
+  <div class="quiz-inner">
+    <div class="section-label" style="margin-bottom:.5rem">06 · Practice</div>
+    <h2 style="margin-bottom:.5rem">30 Practice Questions</h2>
+    <p style="color:var(--muted);margin-bottom:2rem">Test your understanding of all topics covered.</p>
+
+    <div class="quiz-progress-bar">
+      <div class="quiz-progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div id="quiz-container">
+      <!-- Questions injected by JS -->
+    </div>
+
+    <div id="result-card" class="result-card">
+      <div class="score-circle">
+        <div class="score-num" id="final-score"></div>
+        <div class="score-label">/ 30</div>
+      </div>
+      <h2 id="result-title" style="margin-bottom:.5rem"></h2>
+      <p id="result-msg" style="color:var(--muted);margin-bottom:1.5rem"></p>
+      <button class="btn btn-primary" onclick="restartQuiz()">↺ Try Again</button>
+    </div>
+  </div>
+</div>
+
+<footer style="padding:3rem 2rem;text-align:center;border-top:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:.78rem">
+  <div style="max-width:960px;margin:0 auto">
+    Discrete Mathematics · Complexity Theory · Lectures 6a &amp; 6b<br>
+    <span style="color:var(--border)">────────────────</span><br>
+    Asymptotic Analysis: Big-O · Omega · Theta
+  </div>
+</footer>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  GRAPH ENGINE
+// ══════════════════════════════════════════════════════════════
+const lines = {
+  f:     { active: true,  color: '#5b9cf6', label: 'f(n)=60n²+5n+1', fn: n => 60*n*n+5*n+1 },
+  o:     { active: true,  color: '#7ee8a2', label: 'C₁·g=66n²',       fn: n => 66*n*n },
+  omega: { active: true,  color: '#ff6b9d', label: 'C₂·g=60n²',       fn: n => 60*n*n },
+  log:   { active: false, color: '#f7c59f', label: 'log₂(n)',           fn: n => Math.log2(n)*500 },
+  lin:   { active: false, color: '#c8a2f8', label: 'n (scaled)',        fn: n => n*100 },
+};
+
+let nMax = 50;
+let highlightGrowth = null;
+
+function toggleLine(key) {
+  lines[key].active = !lines[key].active;
+  const btn = document.getElementById('toggle-' + key);
+  const classMap = { f:'active-f', o:'active-o', omega:'active-omega', log:'active-o', lin:'active-theta' };
+  if (lines[key].active) btn.classList.add(classMap[key]);
+  else btn.classList.remove(classMap[key]);
+  drawGraph();
+}
+
+function updateN(v) {
+  nMax = parseInt(v);
+  document.getElementById('nval').textContent = v;
+  drawGraph();
+}
+
+function drawGraph() {
+  const canvas = document.getElementById('mainGraph');
+  const W = canvas.offsetWidth, H = 360;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const pad = { l:55, r:30, t:20, b:40 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Find max y
+  let maxY = 0;
+  for (const [,line] of Object.entries(lines)) {
+    if (!line.active) continue;
+    for (let n = 1; n <= nMax; n++) { const v = line.fn(n); if (v > maxY) maxY = v; }
+  }
+  if (maxY === 0) maxY = 1;
+
+  // Grid
+  ctx.strokeStyle = '#2a3048'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + plotH - (i / 5) * plotH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + plotW, y); ctx.stroke();
+    ctx.fillStyle = '#8892a8'; ctx.font = '10px Space Mono,monospace'; ctx.textAlign = 'right';
+    ctx.fillText(fmtNum(maxY * i / 5), pad.l - 6, y + 4);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = pad.l + (i / 5) * plotW;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + plotH); ctx.stroke();
+    ctx.fillStyle = '#8892a8'; ctx.font = '10px Space Mono,monospace'; ctx.textAlign = 'center';
+    ctx.fillText(Math.round(nMax * i / 5), x, pad.t + plotH + 16);
+  }
+
+  // Axes
+  ctx.strokeStyle = '#5b6488'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + plotH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t + plotH); ctx.lineTo(pad.l + plotW, pad.t + plotH); ctx.stroke();
+
+  // Lines
+  for (const [,line] of Object.entries(lines)) {
+    if (!line.active) continue;
+    ctx.strokeStyle = line.color;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = line.color; ctx.shadowBlur = 6;
+    ctx.beginPath();
+    let first = true;
+    for (let n = 1; n <= nMax; n++) {
+      const x = pad.l + ((n - 1) / (nMax - 1)) * plotW;
+      const y = pad.t + plotH - (Math.min(line.fn(n), maxY) / maxY) * plotH;
+      if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Label at end
+    const lastN = nMax;
+    const lx = pad.l + plotW + 4;
+    const ly = pad.t + plotH - (Math.min(line.fn(lastN), maxY) / maxY) * plotH;
+    ctx.fillStyle = line.color; ctx.font = '10px Space Mono,monospace'; ctx.textAlign = 'left';
+    // (skip label if too close to edge)
+  }
+
+  // Legend
+  let lx = pad.l; let ly = H - 10;
+  for (const [,line] of Object.entries(lines)) {
+    if (!line.active) continue;
+    ctx.fillStyle = line.color; ctx.fillRect(lx, ly - 6, 14, 3);
+    ctx.fillStyle = '#8892a8'; ctx.font = '10px Space Mono,monospace'; ctx.textAlign = 'left';
+    ctx.fillText(line.label, lx + 18, ly);
+    lx += ctx.measureText(line.label).width + 34;
+  }
+}
+
+function fmtNum(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return Math.round(n).toString();
+}
+
+// Growth hierarchy
+const growthFuncs = [
+  { name: 'Θ(1)', fn: ()=>1, color:'#c8a2f8', label:'constant' },
+  { name: 'Θ(log n)', fn: n=>Math.log2(n), color:'#7ee8a2', label:'logarithmic' },
+  { name: 'Θ(√n)', fn: n=>Math.sqrt(n), color:'#5b9cf6', label:'sub-linear' },
+  { name: 'Θ(n)', fn: n=>n, color:'#f7c59f', label:'linear' },
+  { name: 'Θ(n log n)', fn: n=>n*Math.log2(n), color:'#ffd06e', label:'linearithmic' },
+  { name: 'Θ(n²)', fn: n=>n*n, color:'#ff9f43', label:'quadratic' },
+  { name: 'Θ(n³)', fn: n=>n*n*n, color:'#ff6b9d', label:'cubic' },
+  { name: 'Θ(2ⁿ)', fn: n=>Math.pow(2,n), color:'#ff4757', label:'exponential' },
+];
+
+function buildGrowthList() {
+  const list = document.getElementById('growth-list');
+  const n = 100;
+  const vals = growthFuncs.map(g => g.fn(n));
+  const maxVal = Math.max(...vals.filter(v => isFinite(v)));
+  growthFuncs.forEach((g, i) => {
+    const val = g.fn(n);
+    const pct = isFinite(val) ? Math.min(val / maxVal * 100, 100) : 100;
+    const div = document.createElement('div');
+    div.className = 'growth-item';
+    div.innerHTML = `
+      <span class="func" style="color:${g.color}">${g.name}</span>
+      <div class="bar-wrap"><div class="bar" style="width:0%;background:${g.color}" data-pct="${pct}"></div></div>
+      <span class="label">${g.label}</span>
+    `;
+    list.appendChild(div);
+    setTimeout(() => div.querySelector('.bar').style.width = pct + '%', 200 + i*80);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PROOF REVEAL
+// ══════════════════════════════════════════════════════════════
+let proofStep = 0;
+function revealNextStep() {
+  proofStep++;
+  const el = document.getElementById('ps' + proofStep);
+  const sn = document.getElementById('sn' + proofStep);
+  if (el) {
+    el.classList.add('visible');
+    sn.classList.add('done');
+    if (window.MathJax) MathJax.typeset([el]);
+  }
+  if (proofStep >= 4) {
+    document.getElementById('reveal-btn').disabled = true;
+    document.getElementById('proof-status').textContent = '✓ Proof complete!';
+  }
+}
+function resetProof() {
+  proofStep = 0;
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('ps' + i);
+    const sn = document.getElementById('sn' + i);
+    if (el) { el.classList.remove('visible'); sn.classList.remove('done'); }
+  }
+  document.getElementById('reveal-btn').disabled = false;
+  document.getElementById('proof-status').textContent = '';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  EXAMPLE ACCORDION
+// ══════════════════════════════════════════════════════════════
+function toggleExample(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.chevron');
+  const isOpen = body.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.example-body.open').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.example-header.open').forEach(h => h.classList.remove('open'));
+  document.querySelectorAll('.chevron.open').forEach(c => c.classList.remove('open'));
+  if (!isOpen) {
+    body.classList.add('open');
+    header.classList.add('open');
+    chevron.classList.add('open');
+    if (window.MathJax) setTimeout(() => MathJax.typeset([body]), 100);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  QUIZ DATA — 30 QUESTIONS
+// ══════════════════════════════════════════════════════════════
+const QUESTIONS = [
+  {
+    q: "What does f(n) = O(g(n)) mean?",
+    opts: ["f grows at least as fast as g","f grows no faster than g","f grows exactly as fast as g","f and g are equal functions"],
+    ans: 1,
+    fb: "Big-O gives an upper bound: |f(n)| ≤ C·|g(n)| for all sufficiently large n. Think 'f ≤ g asymptotically'."
+  },
+  {
+    q: "Which number relation is analogous to Big-O (O)?",
+    opts: ["=","≥","≤",">"],
+    ans: 2,
+    fb: "O is analogous to ≤. Just as a ≤ b means 'a is at most b', O(g) means 'grows at most as fast as g'."
+  },
+  {
+    q: "What is Θ(60n² + 5n + 1)?",
+    opts: ["Θ(n)","Θ(n³)","Θ(n²)","Θ(65n)"],
+    ans: 2,
+    fb: "The highest-degree term dominates: 60n² dominates 5n and 1, so the entire expression is Θ(n²)."
+  },
+  {
+    q: "If f(n) = Θ(g(n)), which of the following is necessarily true?",
+    opts: ["f(n) = O(g(n)) only","f(n) = Ω(g(n)) only","Both f(n)=O(g(n)) and f(n)=Ω(g(n))","f(n) equals g(n) exactly"],
+    ans: 2,
+    fb: "Theta is defined as the conjunction of O (upper bound) and Ω (lower bound). Both must hold."
+  },
+  {
+    q: "What is the order of growth of the sum 1 + 2 + 3 + ··· + n?",
+    opts: ["Θ(n)","Θ(n²)","Θ(n log n)","Θ(n³)"],
+    ans: 1,
+    fb: "Using the drop-first-half trick: the sum is both O(n²) and Ω(n²/4), so Θ(n²). Confirmed by n(n+1)/2."
+  },
+  {
+    q: "Which notation provides a LOWER bound on growth?",
+    opts: ["Big-O","Theta","Omega","Little-o"],
+    ans: 2,
+    fb: "Omega (Ω) provides the lower bound: f(n) ≥ C·g(n) for large n. f grows AT LEAST as fast as g."
+  },
+  {
+    q: "For the function t(n) = 60n² + 5n + 1, which statement about constants is correct?",
+    opts: [
+      "60n² is an upper bound and 66n² is a lower bound",
+      "66n² is an upper bound and 60n² is a lower bound",
+      "5n is the dominant term",
+      "The constants don't matter"
+    ],
+    ans: 1,
+    fb: "For n≥1: 60n² ≤ t(n) ≤ 66n². So C₂=60 gives the lower bound and C₁=66 the upper bound."
+  },
+  {
+    q: "Θ(3n² + 1000n + 100000) simplifies to:",
+    opts: ["Θ(1000n)","Θ(3n²)","Θ(n²)","Θ(n³)"],
+    ans: 2,
+    fb: "Constants in front of the leading term do NOT affect the Theta class. Θ(3n²) = Θ(n²)."
+  },
+  {
+    q: "If f(n)/g(n) → 0 as n → ∞, what can we conclude?",
+    opts: ["f = Ω(g)","f = Θ(g)","f = O(g) but NOT Ω(g)","g = O(f)"],
+    ans: 2,
+    fb: "f/g → 0 means f grows strictly slower than g. So f = O(g) (f is bounded above by g), but f ≠ Ω(g)."
+  },
+  {
+    q: "What is Θ(2ⁿ + n⁵⁰)?",
+    opts: ["Θ(n⁵⁰)","Θ(n·2ⁿ)","Θ(2ⁿ)","Θ(n⁵¹)"],
+    ans: 2,
+    fb: "Exponentials dominate any polynomial: 2ⁿ grows much faster than n⁵⁰, so Θ(2ⁿ + n⁵⁰) = Θ(2ⁿ)."
+  },
+  {
+    q: "What is Θ(n + log₂ n)?",
+    opts: ["Θ(log₂n)","Θ(n log n)","Θ(n)","Θ(n²)"],
+    ans: 2,
+    fb: "Polynomial terms dominate logarithms. n grows much faster than log₂n, so Θ(n + log₂n) = Θ(n)."
+  },
+  {
+    q: "For what value of n does 60n² + 5n + 1 ≤ 66n² hold?",
+    opts: ["n ≥ 0","n ≥ 1","n ≥ 10","n ≥ 100"],
+    ans: 1,
+    fb: "For n ≥ 1: 5n ≤ 5n² and 1 ≤ n², so 60n²+5n+1 ≤ 60n²+5n²+n² = 66n²."
+  },
+  {
+    q: "O(n²) represents:",
+    opts: [
+      "Only the function n²",
+      "All functions that grow exactly as n²",
+      "All functions that grow no faster than n²",
+      "All functions that grow at least as fast as n²"
+    ],
+    ans: 2,
+    fb: "O(n²) is an infinite SET of functions: n, 2n+1, √n, n^1.5, n·log(n), etc. — anything bounded above by C·n²."
+  },
+  {
+    q: "In the proof of Example 1 (sum 1+2+···+n), why does bounding each term by 1 give only Ω(n)?",
+    opts: [
+      "Because 1 is too small a constant",
+      "Because we get n·1 = n, not n²",
+      "Because the sum has more than n terms",
+      "Because 1 is not a valid lower bound"
+    ],
+    ans: 1,
+    fb: "Replacing every iᵢ by 1 gives: 1+1+···+1 = n. This shows the sum ≥ n, i.e., Ω(n) — not Ω(n²)."
+  },
+  {
+    q: "What is the order of ∑ᵢ₌₁ⁿ i³?",
+    opts: ["Θ(n³)","Θ(n⁴)","Θ(n²)","Θ(n³ log n)"],
+    ans: 1,
+    fb: "By Example 2 with k=3: ∑ᵢ₌₁ⁿ iᵏ = Θ(nᵏ⁺¹). So ∑ i³ = Θ(n⁴)."
+  },
+  {
+    q: "Theta notation (Θ) is analogous to which number relation?",
+    opts: ["≤","≥","=","<"],
+    ans: 2,
+    fb: "Θ is analogous to = (equality). f = Θ(g) means they have equivalent growth rates, like saying two numbers are equal up to a constant factor."
+  },
+  {
+    q: "If f(n) = Θ(g(n)) and g(n) = Θ(h(n)), then f(n) = ?",
+    opts: ["O(h(n)) only","Ω(h(n)) only","Θ(h(n))","Cannot be determined"],
+    ans: 2,
+    fb: "Theta is transitive (proved in Example 3). The constants chain-multiply: c₁c₃|h| ≤ |f| ≤ c₂c₄|h|."
+  },
+  {
+    q: "In the Theta definition, C₁|g(n)| ≤ |f(n)| ≤ C₂|g(n)|, what role does C₁ play?",
+    opts: ["It's the upper bound constant","It's the lower bound constant","It equals C₂","It must be greater than 1"],
+    ans: 1,
+    fb: "C₁ multiplied by g gives the lower bound. f cannot go below C₁·g. C₂ multiplied by g gives the upper bound."
+  },
+  {
+    q: "Which of the following functions belongs to O(n²)?",
+    opts: ["n³","2ⁿ","n·log(n)","n²·log(n)"],
+    ans: 2,
+    fb: "n·log(n) grows slower than n² (since log(n) < n for large n). It fits inside O(n²). The others all grow faster."
+  },
+  {
+    q: "The 'drop first half' technique in Example 1 proves:",
+    opts: [
+      "The sum is O(n)",
+      "The sum is Ω(n²) (needed for Theta)",
+      "The sum equals n(n+1)/2",
+      "The sum is less than n²"
+    ],
+    ans: 1,
+    fb: "By keeping only the top half of terms (each ≥ n/2), we get sum ≥ (n/2)·(n/2) = n²/4, proving Ω(n²)."
+  },
+  {
+    q: "What does it mean for a function to be in Ω(n²)?",
+    opts: [
+      "It grows exactly as n²",
+      "It grows no faster than n²",
+      "It grows at least as fast as n²",
+      "It is equal to n²"
+    ],
+    ans: 2,
+    fb: "Ω is the lower bound. f = Ω(n²) means f(n) ≥ C·n² for large n — it grows at least that fast."
+  },
+  {
+    q: "Why does asymptotic analysis ignore constant factors?",
+    opts: [
+      "Because constants are always 1",
+      "Because constants depend on processor speed, not the algorithm itself",
+      "Because constants cancel when added",
+      "Because constants don't affect correctness"
+    ],
+    ans: 1,
+    fb: "Constants vary with hardware, compiler, language. Asymptotic analysis isolates the algorithmic growth pattern by absorbing constants into C₁ and C₂."
+  },
+  {
+    q: "If f(n) = n and g(n) = n², which is correct?",
+    opts: [
+      "f = Θ(g)",
+      "f = Ω(g)",
+      "f = O(g) but not Ω(g)",
+      "g = O(f)"
+    ],
+    ans: 2,
+    fb: "n ≤ 1·n² for all n≥1, so n = O(n²). But n < C·n² cannot be reversed — n grows strictly slower, so n ≠ Ω(n²)."
+  },
+  {
+    q: "What is Θ(5n³ + 3n² - 100)?",
+    opts: ["Θ(n²)","Θ(n³)","Θ(5n³)","Θ(n⁴)"],
+    ans: 1,
+    fb: "The highest-degree term is 5n³. Constants (like 5) are absorbed in the Theta constant. Result: Θ(n³)."
+  },
+  {
+    q: "In Example 4, why is h(n) = Θ(h(n)) considered trivially true?",
+    opts: [
+      "Because h equals itself",
+      "Because we can use C₅=C₆=1: C₅|h| ≤ |h| ≤ C₆|h|",
+      "Because h is a polynomial",
+      "Because it was given in the problem"
+    ],
+    ans: 1,
+    fb: "Any function f satisfies f = Θ(f) trivially using C₁=C₂=1: 1·|f| ≤ |f| ≤ 1·|f|."
+  },
+  {
+    q: "Which ordering of growth rates is correct (slowest to fastest)?",
+    opts: [
+      "1, log n, n, n log n, n², 2ⁿ",
+      "1, n, log n, n², n log n, 2ⁿ",
+      "log n, 1, n, n log n, 2ⁿ, n²",
+      "1, n, n², n log n, log n, 2ⁿ"
+    ],
+    ans: 0,
+    fb: "The standard hierarchy: Θ(1) < Θ(log n) < Θ(n) < Θ(n log n) < Θ(n²) < Θ(2ⁿ). Memorise this!"
+  },
+  {
+    q: "What is the asymptotic order of f(n) = 100?",
+    opts: ["Θ(n)","Θ(log n)","Θ(1)","Θ(0)"],
+    ans: 2,
+    fb: "Any constant function is Θ(1). It never grows, so it's bounded above and below by constants times 1."
+  },
+  {
+    q: "If f = O(g) and g = O(f), what can we conclude?",
+    opts: [
+      "f = g exactly",
+      "f = Θ(g)",
+      "f = Ω(g) only",
+      "Nothing useful"
+    ],
+    ans: 1,
+    fb: "f = O(g) means f grows ≤ g. g = O(f) means g grows ≤ f. Together: f is sandwiched around g, so f = Θ(g)."
+  },
+  {
+    q: "In the polynomial complexity theorem, why is the sum C = aₖ + aₖ₋₁ + ··· + a₀ relevant?",
+    opts: [
+      "It is the degree of the polynomial",
+      "It serves as the upper-bound constant C₁ in O(nᵏ)",
+      "It equals nᵏ",
+      "It determines the lower bound"
+    ],
+    ans: 1,
+    fb: "Since each nⁱ ≤ nᵏ, each term aᵢnⁱ ≤ aᵢnᵏ. Summing: p(n) ≤ (aₖ+···+a₀)nᵏ = C·nᵏ. So C is the Big-O constant."
+  },
+  {
+    q: "f(n)/g(n) → ∞ as n → ∞ implies:",
+    opts: ["f = O(g)","f = Θ(g)","f = Ω(g) and g = O(f)","f = O(g) and g = Ω(f)"],
+    ans: 2,
+    fb: "If f/g → ∞, f grows strictly faster than g. So f = Ω(g) (f is at least as big), and equivalently g = O(f)."
+  },
+];
+
+// ══════════════════════════════════════════════════════════════
+//  QUIZ ENGINE
+// ══════════════════════════════════════════════════════════════
+let currentQ = 0, score = 0, answered = new Array(30).fill(false);
+
+function buildQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card' + (i === 0 ? ' active' : '');
+    card.id = 'q-' + i;
+    const letters = ['A','B','C','D'];
+    card.innerHTML = `
+      <div class="question-num">QUESTION ${i+1} OF ${QUESTIONS.length}</div>
+      <div class="question-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((o,j) => `
+          <div class="option" id="opt-${i}-${j}" onclick="selectOption(${i},${j})">
+            <span class="opt-letter">${letters[j]}</span>
+            ${o}
+          </div>`).join('')}
+      </div>
+      <div class="feedback" id="fb-${i}"></div>
+      <div class="quiz-nav">
+        <div class="score-display">Score: <span id="score-${i}">${score}</span> / ${i+1}</div>
+        <button class="btn btn-ghost" onclick="nextQuestion(${i})" id="next-${i}" style="font-size:.85rem;display:none">
+          ${i < QUESTIONS.length-1 ? 'Next →' : 'See Results'}
+        </button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  updateProgress();
+}
+
+function selectOption(qIdx, optIdx) {
+  if (answered[qIdx]) return;
+  answered[qIdx] = true;
+  const q = QUESTIONS[qIdx];
+  const opts = document.querySelectorAll(`#q-${qIdx} .option`);
+  opts.forEach(o => o.classList.add('locked'));
+  opts[optIdx].classList.add(optIdx === q.ans ? 'correct' : 'incorrect');
+  if (optIdx !== q.ans) opts[q.ans].classList.add('correct');
+  if (optIdx === q.ans) score++;
+  const fb = document.getElementById('fb-' + qIdx);
+  fb.textContent = (optIdx === q.ans ? '✓ Correct! ' : '✗ Incorrect. ') + q.fb;
+  fb.className = 'feedback ' + (optIdx === q.ans ? 'correct' : 'incorrect');
+  document.getElementById('next-' + qIdx).style.display = 'inline-flex';
+  updateProgress();
+}
+
+function nextQuestion(qIdx) {
+  document.getElementById('q-' + qIdx).classList.remove('active');
+  if (qIdx < QUESTIONS.length - 1) {
+    document.getElementById('q-' + (qIdx + 1)).classList.add('active');
+    currentQ = qIdx + 1;
+  } else {
+    showResult();
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const done = answered.filter(Boolean).length;
+  document.getElementById('progress-fill').style.width = (done / QUESTIONS.length * 100) + '%';
+}
+
+function showResult() {
+  document.getElementById('quiz-container').style.display = 'none';
+  const rc = document.getElementById('result-card');
+  rc.classList.add('show');
+  document.getElementById('final-score').textContent = score;
+  const pct = score / QUESTIONS.length;
+  const titles = ['Keep Practising!','Getting There!','Good Work!','Great Job!','Outstanding!'];
+  const msgs = [
+    'Review the notation definitions and try the examples again.',
+    'Focus on the three definitions and the growth hierarchy.',
+    'You understand the basics well. Revisit the proofs!',
+    'Strong understanding of asymptotic analysis!',
+    'You have mastered Complexity Theory! 🎉'
+  ];
+  const idx = Math.floor(pct * 4.99);
+  document.getElementById('result-title').textContent = titles[idx];
+  document.getElementById('result-msg').textContent = msgs[idx];
+}
+
+function restartQuiz() {
+  currentQ = 0; score = 0;
+  answered = new Array(30).fill(false);
+  document.getElementById('result-card').classList.remove('show');
+  document.getElementById('quiz-container').style.display = 'block';
+  buildQuiz();
+  window.scrollTo({ top: document.getElementById('quiz').offsetTop - 80, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    drawGraph();
+    buildGrowthList();
+    buildQuiz();
+  }, 200);
+
+  window.addEventListener('resize', drawGraph);
+
+  // Active nav link
+  const sections = ['intro','notation','viz','properties','examples','quiz'];
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY + 80;
+    let current = '';
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.offsetTop <= y) current = id;
+    });
+    document.querySelectorAll('nav a').forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+});
+</script>
+</body>
+</html>
